@@ -1,6 +1,85 @@
-# Input Handling
+# Detective Dave
 
-The game does not use regular input. Every key in the main block of the keyboard is a position on the game's x-y plane, and pressing a key moves the player there. This section covers how keyboards are described, how the player tells the game which one they have, and what is still unverified.
+**Play it on itch.io: https://ksznorbi.itch.io/detective-dave**
+
+A free puzzle game for Windows and macOS.
+
+> Step into the boots of a self-proclaimed great detective. Solve cases for your clients, or at least try to...
+
+Detective Dave is a joint entry to the **Game Off** game jam and to **HEJ** (One Game a Month, a non-competitive jam) for the **Shift** topic. The source in this repository is what we built the game from, and it is available here as a requirement for Game Off.
+
+## Download
+
+Get the latest build from the itch.io page: https://ksznorbi.itch.io/detective-dave
+
+- `detective-dave-win.zip` for Windows
+- `detective-dave-mac.app.zip` for macOS
+
+## How to play
+
+The controls are not very intuitive on purpose. The game uses your keyboard's physical key positions: every key in the main block is a tile, and you sneak around by pressing the keys next to the one you stand on. A key has up to six neighbours, and it does not matter which way they point.
+
+- When the game opens, pick your keyboard layout with the number keys 1 to 6 (US, UK, German, Hungarian, French or Japanese). Only the physical shape of the board matters. The choice is not saved, so you are asked on every launch.
+- Go from Shift key to Shift key to complete a level. You start on one Shift (the player is drawn there, and nothing happens until you press it) and the other Shift is the goal.
+- Walls block you. Pressing a key that is not next to you stuns Dave for a moment. Guards patrol and catch you if you are on the key they occupy, and the dogs bite if you step onto their key. Getting caught restarts the level.
+- Between levels you are at the desk of the agency. Move the magnifying glass (it starts on Left Shift) onto a case file and wait for a moment, then type the answer you want to give the client. After the level you type up your response to the client to close the case. Solved cases are saved.
+- There are seven levels.
+
+### Cheat code
+
+Type `resetplayer` at any time (in a level or at the desk) to forget every solved case and reset the game. There is no confirmation. It is the only cheat code in the game.
+
+## Credits and external assets
+
+- Fonts: `1942_report`, `jmh_typewriter` and `moms_typewriter`, from https://www.dafont.com/theme.php?cat=113
+- DOTween by Demigiant (animation library, in `Assets/Plugins/Demigiant`).
+- Everything else is described below under AI and human contributions.
+
+## About this repo
+
+The project is available here as a requirement for Game Off, but the code quality and scaffolding were not a concern for either of the developers. Our goal was to prototype this idea with the right narrative flair, and for that, 2D artwork, sound tuning, story composition and level design were picked as the main points of interest. Please read the code in that light.
+
+## AI and human contributions
+
+We want to be upfront about who made what. The split below is rough and by area, not a line count.
+
+| Area | Who |
+|---|---|
+| Game idea, the Shift topic, mechanics direction and feature requests | Human |
+| Level design (all seven levels) | Human |
+| Story, cases and narrative, including the typos | Human |
+| 2D art: the detective and player, guards, dogs, keys, tiles and platform art, backgrounds, the desk board | Human |
+| Font selection | Human |
+| Sound design and music: the arrangement and finishing in GarageBand, the piano samples, the upright bass line and the muted trumpet hook | Human |
+| The base jazz MIDI file | AI, then rearranged and finished by us |
+| Music-reactive systems: chord chart, wrong-key dissonance, note debounce, loop sync, hook layering | AI |
+| All game code: input, rules, player, guards, dogs, overworld, typing, cheats, save | AI |
+| Editor tooling: Set Up menus, importers, scene builders, Levels window | AI |
+| Unit tests | AI |
+| Documentation | AI |
+| Placeholder art such as the papers, kept from the AI-built sample setup | AI |
+| Playtesting in Unity, bug reports, visual and sound polish | Human |
+
+In practice, the code was written by AI (Claude) agents working from our design directions and feedback. We directed every feature, tried every change in Unity, and reported what was wrong. The AI could not run Unity, so much of the code was first compiled and tested by us, and we pasted the errors back until it worked. The art, the levels, the story and the sound are our main contribution to the game.
+
+Some honest weak spots:
+
+- The code was mostly not reviewed line by line by a human.
+- Little of it was verified by the AI in a running Unity. The unit tests check the pure rules, not how the game feels.
+- Code quality and scaffolding were not a priority, so there is more machinery than a game this size needs, and bugs likely remain.
+- The Limitations section below lists keyboard keys that were never checked on real hardware.
+
+If something is not on the list above, it may or may not have been made by AI. For full disclosure, please assume it was.
+
+---
+
+# Developer notes
+
+The rest of this file is developer documentation. It was written alongside the code and describes how the project is put together.
+
+## Input handling
+
+The game does not use regular input. Every key in the main block of the keyboard is a position on the game's x-y plane, and pressing a key moves the player there. The sections below cover how keyboards are described, how the player tells the game which one they have, and what is still unverified.
 
 ## Getting the project
 
@@ -46,7 +125,7 @@ Config assets (tuning values a designer edits) are named `<Name>.config.asset` a
 
 Cases (the overworld's clients and stories) are `<Name>.case.asset` files made with Assets > Create > Detective Dave > Case. They carry the `Case` label: search `l:Case`. A case holds the client name, suspects (`{key}` in any text is replaced by the value, `{client}` by the client name), the description, the accept and decline messages, the findings, the response, the level to play and the cases that must be solved first. Before the level the left paper shows the description and the right paper the accept or decline letter. After the level the left paper shows the description with the findings typed in below it, and the right paper is the response the player types. The inspector previews the letters and both papers, and warns when the two messages do not diverge or when the findings or the response are empty. Solved cases are saved in `progress.json` in Unity's persistent data folder.
 
-The desk (the overworld) is plain logic so far: `DeskMarker` (a case file's centre, size and rotation in world units), `DeskKeyMap` (a key belongs to the marker whose rectangle holds the key's centre; it also reports a marker over no key, a key under two markers and a marker over the start Shift), `DeskCases` (the state of the case under a key) and `DeskLevel` (every key is floor, the magnifier starts on Left Shift, there is no goal).
+The desk (the overworld) is built from these pure logic classes: `DeskMarker` (a case file's centre, size and rotation in world units), `DeskKeyMap` (a key belongs to the marker whose rectangle holds the key's centre; it also reports a marker over no key, a key under two markers and a marker over the start Shift), `DeskCases` (the state of the case under a key) and `DeskLevel` (every key is floor, the magnifier starts on Left Shift, there is no goal).
 
 A new domain follows the same pattern: content in its own folder under `Assets/`, code in `Assets/Code/<Domain>/`.
 
@@ -256,9 +335,9 @@ Designer workflow:
 4. Press F5 (Play This Level). Press the Start Shift first: nothing else responds until then.
 5. Tune `Assets/Player/Player Movement Settings.config.asset` and replay.
 
-## Test scenes
+## Scenes and test scenes
 
-Both live in `Assets/Scenes`. They load each other through the `GameScene` enum and `SceneLoader`, never by a string. Entering Play Mode adds any `GameScene` that is missing to the build list (`BuildSceneRegistrar`, editor only). In a player build a missing scene stops the game at startup with an error. To add a scene: add its name to `GameScene` (new number, never renumber) and create `<Name>.unity`.
+The scenes live in `Assets/Scenes`: Overworld, KeyboardSelect, KeyboardGrid and Game. They load each other through the `GameScene` enum and `SceneLoader`, never by a string. Entering Play Mode adds any `GameScene` that is missing to the build list (`BuildSceneRegistrar`, editor only). In a player build a missing scene stops the game at startup with an error. To add a scene: add its name to `GameScene` (new number, never renumber) and create `<Name>.unity`.
 
 - **KeyboardSelect**: six glyphs, on three components: `KeyboardLayoutSelector` (logic), `LayoutChoiceView` (dims the glyphs) and `KeyboardSelectionOverlay` (the prompt). Press 1 to 6 to lock a layout; the chosen glyph stays lit, the rest dim, and Game (the first level) loads after 0.8 s. If a layout is already locked the scene just moves on.
 - **KeyboardGrid**: `KeyboardGridView` (draws), `KeyboardKeySource` (the key events), `KeyboardBoard` (the board API), `KeyboardGridInput` (lights cells from the source's events, and tints the neighbours of lit keys, `Show Neighbours`), `KeyboardGridDebugOverlay` (labels and readout: each press shows the neighbour count the board reports; delete it when done testing) and `KeyboardLayoutGate` (sends you to KeyboardSelect when nothing is locked) sit on one object. It builds the locked layout as cells inside a rectangle (the white outline in the Scene view, `Size` on the component). A cell lights up from the source's pressed event until its released event, except Caps Lock: the OS keeps it pressed while it is switched on, so it is drawn lit (with its neighbours) for at most `Caps Lock Max Lit Seconds` (default 0.6, 0 = only the press frame) after each press (`CapsLockLitTimer`, unit tested), and a new toggle restarts the time. This is drawing only: the source still raises the same events for Caps Lock, so gameplay is unchanged. Labels and the last pressed key are drawn with IMGUI, which is only meant for testing. Opening it with nothing locked sends you to KeyboardSelect, so press Play from either scene.
