@@ -26,7 +26,7 @@ namespace DetectiveDave.EditorTools
         public const string KeycapPath = ArtFolder + "/placeholder_keycap.png";
         public const string BackspacePath = AudioFolder + "/placeholder_typewriter_backspace.wav";
         public const string ReportFontPath = FontFolder + "/1942_report.ttf";
-        public const string PlaceholderFontPath = FontFolder + "/jmh_typewriter.ttf";
+        public const string PlaceholderFontPath = FontFolder + "/Underwood_Champion.ttf";
         public const string TypedFontPath = FontFolder + "/moms_typewriter.ttf";
         public const string RequestFontPath = PlaceholderFontPath;
         public const string FindingsFontPath = PlaceholderFontPath;
