@@ -9,7 +9,8 @@ namespace DetectiveDave.LevelPlay
 {
     /// <summary>
     /// Draws the level's background (the sprite of its Background renderer, else its Key Art's default background) behind everything.
-    /// The picture stays where it is in the world and is scaled to cover everything the camera can ever show on this level:
+    /// Background Fit Mode Fill Screen (default): the picture follows the camera and just covers the live view, so a picture of the screen's shape is seen whole at rest and no gap shows while zooming.
+    /// Background Fit Mode Cover Whole Zoom: the picture stays where it is in the world and is scaled to cover everything the camera can ever show on this level:
     /// the normal view, the zoom out at the start and the zoom in on the player at the goal, wherever the player stands. It follows window resizes.
     /// The level's Background Placement (offset, zoom, mirrored, hidden) is applied on top. Nothing is drawn when the level has no background.
     /// The sprite lives on its own root object, so the keyboard's screen fit does not scale it. Needs an orthographic main camera.
@@ -22,7 +23,10 @@ namespace DetectiveDave.LevelPlay
         [Tooltip("Sorting order of the background. The keyboard's own backdrop is -1, so keep this lower.")]
         [SerializeField] int sortingOrder = -100;
 
-        [Tooltip("Extra picture beyond everything the camera can show, as a share of that area's size on each side. Keeps the edge out of view.")]
+        [Tooltip("Fill Screen: the picture follows the camera and always just covers what the screen shows, so a picture of the screen's shape is seen whole at rest and never shows a gap while zooming. Cover Whole Zoom: the picture stays in the world and is scaled to cover everything the camera can ever show, so at rest only part of it is seen.")]
+        [SerializeField] BackgroundFitMode backgroundFitMode = BackgroundFitMode.FillScreen;
+
+        [Tooltip("Cover Whole Zoom only: extra picture beyond everything the camera can show, as a share of that area's size on each side. Keeps the edge out of view.")]
         [SerializeField, Range(0f, 0.5f)] float overscanShare = 0.05f;
 
         [Tooltip("A warning is logged when the picture has to be drawn larger than this many times its imported size to cover the camera. A larger texture avoids a blurry background.")]
@@ -111,6 +115,12 @@ namespace DetectiveDave.LevelPlay
             reference = default;
             var camera = Camera.main;
             if (!camera || !camera.orthographic) return false;
+            if (backgroundFitMode == BackgroundFitMode.FillScreen)
+            {
+                coverage = LiveView(camera);
+                reference = coverage.Size;
+                return true;
+            }
             var center = (Vector2)camera.transform.position;
             var size = camera.orthographicSize;
             var zoom = CameraZoomView.Current;

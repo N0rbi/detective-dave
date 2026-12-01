@@ -127,5 +127,54 @@ namespace DetectiveDave.Tests
             Assert.IsFalse(placement.FlipY);
             Assert.AreEqual(1f, placement.Zoom);
         }
+
+        static readonly Vector2 Landscape = new Vector2(19.2f, 10.8f);
+
+        static float VisibleWidthShare(Vector2 spriteSize, ScreenRect coverage)
+        {
+            var fit = BackgroundFit.Of(spriteSize, coverage, coverage.Size, new BackgroundPlacement());
+            return Mathf.Min(1f, coverage.Size.x / (spriteSize.x * fit.Scale));
+        }
+
+        static float VisibleHeightShare(Vector2 spriteSize, ScreenRect coverage)
+        {
+            var fit = BackgroundFit.Of(spriteSize, coverage, coverage.Size, new BackgroundPlacement());
+            return Mathf.Min(1f, coverage.Size.y / (spriteSize.y * fit.Scale));
+        }
+
+        [Test]
+        public void ALandscapePictureOnASixteenByNineViewIsSeenWhole()
+        {
+            Assert.AreEqual(1f, VisibleWidthShare(Landscape, ViewRect), 0.001f);
+            Assert.AreEqual(1f, VisibleHeightShare(Landscape, ViewRect), 0.001f);
+        }
+
+        [Test]
+        public void ALandscapePictureOnASixteenByTenViewShowsAllHeightAndNineTenthsOfTheWidth()
+        {
+            var view = ScreenRect.Around(Vector2.zero, new Vector2(8f, 5f));
+            Assert.AreEqual(1f, VisibleHeightShare(Landscape, view), 0.001f);
+            Assert.AreEqual(0.9f, VisibleWidthShare(Landscape, view), 0.001f);
+        }
+
+        [Test]
+        public void TheZoomedViewIsStillCoveredWithoutAGap()
+        {
+            var zoomed = ScreenRect.Around(new Vector2(7f, 3f), View * 0.5f * 0.35f);
+            var fit = BackgroundFit.Of(Landscape, zoomed, zoomed.Size, new BackgroundPlacement());
+            Assert.GreaterOrEqual(Landscape.x * fit.Scale, zoomed.Size.x - 0.001f);
+            Assert.GreaterOrEqual(Landscape.y * fit.Scale, zoomed.Size.y - 0.001f);
+        }
+
+        [Test]
+        public void TheWorldCoverageOfAWideBoardShowsOnlyAFractionOfALandscapePictureAtRest()
+        {
+            var board = ScreenRect.Around(Vector2.zero, new Vector2(8f, 8f / 3f));
+            var coverage = BackgroundCoverage.Zooming(Vector2.zero, 4.5f, 16f / 9f, board, 0.35f, 0.05f);
+            var home = ScreenRect.Around(Vector2.zero, View * 0.5f);
+            var fit = BackgroundFit.Of(Landscape, coverage, home.Size, new BackgroundPlacement());
+            var share = home.Size.x / (Landscape.x * fit.Scale);
+            Assert.AreEqual(0.67f, share, 0.01f);
+        }
     }
 }
