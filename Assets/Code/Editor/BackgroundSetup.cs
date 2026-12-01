@@ -36,7 +36,7 @@ namespace DetectiveDave.EditorTools
             {
                 var serialized = new SerializedObject(art);
                 var property = serialized.FindProperty("background");
-                if (property.objectReferenceValue) continue;
+                if (!BackgroundChoice.ShouldReplace(NameOf(property.objectReferenceValue))) continue;
                 property.objectReferenceValue = skyline;
                 serialized.ApplyModifiedProperties();
                 assigned.Add(art.name);
@@ -45,9 +45,11 @@ namespace DetectiveDave.EditorTools
             return null;
         }
 
+        static string NameOf(Object picture) => picture ? picture.name : null;
+
         static string Summary(List<string> assigned) =>
             assigned.Count == 0
-                ? "Nothing needed changing. Every Key Art already has a background."
+                ? "Nothing needed changing. Every Key Art already has a background of your own or the current skyline."
                 : "The skyline is now the default background of: " + string.Join(", ", assigned) + ".\nMove it per level: open the level, then Background Placement on the Level component.";
     }
 }
